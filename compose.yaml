@@ -1,6 +1,8 @@
 services:
   app:
     build: .
+    # Allow writes to the Windows bind-mounted SQLite directory.
+    user: "0:0"
     ports:
       - "3005:3005"
     environment:
