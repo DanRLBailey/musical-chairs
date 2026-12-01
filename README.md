@@ -30,12 +30,33 @@ Start the app in development with:
 npm run dev
 ```
 
+The app listens on port `3005` in development and production.
+
 For production, build and start the Next.js server:
 
 ```bash
 npm run build
 npm start
 ```
+
+## Run with Docker
+
+Docker Compose builds and starts the production app on port `3005`. It mounts
+the local `data` directory so the SQLite database persists across container
+restarts and the imported database is used:
+
+```bash
+docker compose up --build -d
+```
+
+Open [http://localhost:3005](http://localhost:3005). To stop the app without
+removing its database, run:
+
+```bash
+docker compose down
+```
+
+The database file remains at `data/musical-chairs.sqlite`.
 
 ## Deployment
 
