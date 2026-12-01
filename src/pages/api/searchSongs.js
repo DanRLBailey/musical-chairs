@@ -1,21 +1,18 @@
-import executeQuery from "@/lib/db";
+import { parseRequestBody, queryAll } from "@/lib/db.mjs";
 
 export default async (req, res) => {
-  const body = JSON.parse(req.body);
+  const body = parseRequestBody(req.body);
   const query = body["query"];
 
-  console.log("queryyyyy", query);
-
   try {
-    const result = await executeQuery({
-      query: `SELECT * FROM songs2
-      WHERE (
-        status = "published"
-        AND access = "public"
-        AND deleted = false
-        AND (name LIKE '%${query}%' OR artist LIKE '%${query}%')
-      )`,
-    });
+    const result = queryAll(
+      `SELECT * FROM songs2
+      WHERE status = ?
+        AND access = ?
+        AND deleted = 0
+        AND (name LIKE ? OR artist LIKE ?)`,
+      ["published", "public", `%${query}%`, `%${query}%`]
+    );
 
     res.send(result);
   } catch (error) {

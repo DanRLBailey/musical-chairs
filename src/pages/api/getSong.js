@@ -1,14 +1,14 @@
-import executeQuery from "@/lib/db";
+import { parseRequestBody, queryAll } from "@/lib/db.mjs";
 
 export default async (req, res) => {
-  const body = JSON.parse(req.body);
-  const userId = body["userId"];
+  const body = parseRequestBody(req.body);
   const slug = body["slug"];
 
   try {
-    const result = await executeQuery({
-      query: `SELECT * FROM songs2 WHERE user_id = 1 AND slug = "${slug}"`,
-    });
+    const result = queryAll(
+      "SELECT * FROM songs2 WHERE user_id = ? AND slug = ?",
+      [1, slug]
+    );
 
     res.send(result);
   } catch (error) {

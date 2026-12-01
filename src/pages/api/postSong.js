@@ -1,50 +1,34 @@
-import executeQuery from "@/lib/db";
+import { parseRequestBody, queryRun } from "@/lib/db.mjs";
 
 export default async (req, res) => {
-  const body = JSON.parse(req.body);
-
-  const userId = 1;
-  const name = body["name"];
-  const artist = body["artist"];
-  const slug = body["slug"];
-  const lines = body["lines"];
-  const link = body["link"];
-  const capo = body["capo"];
-  const key = body["key"];
-  const tuning = body["tuning"];
-  const duration = body["duration"];
-  const difficulty = body["difficulty"];
-  const tabs = body["tabs"];
-  const instrument = body["instrument"];
-  const status = body["status"];
-  const access = body["access"];
-
-  const query = `INSERT INTO songs2 VALUES (
-  null,
-  '${name.replaceAll("'", "\\'")}',
-  '${artist.replaceAll("'", "\\'")}',
-  '${slug.replaceAll("'", "")}',
-  '${JSON.stringify(lines).replaceAll("'", "\\'")}',
-  '${link}',
-  ${capo ? parseInt(capo) : 0},
-  '${key ?? ""}',
-  '${tuning != "" ? tuning : "Standard"}',
-  ${duration ? parseInt(duration) : 0},
-  ${difficulty ? parseInt(difficulty) : 0},
-  NOW(),
-  NOW(),
-  ${userId},
-  0,
-  '${JSON.stringify(tabs) ?? null}',
-  '${instrument != "" ? instrument : "guitar"}',
-  '${status != "" ? status : "draft"}',
-  '${access != "" ? access : "public"}'
-  )`;
+  const body = parseRequestBody(req.body);
 
   try {
-    const result = await executeQuery({
-      query: query,
-    });
+    const result = queryRun(
+      `INSERT INTO songs2 (
+        name, artist, slug, lines, link, capo, "key", tuning, duration,
+        difficulty, created_at, last_updated, user_id, deleted, tabs,
+        instrument, status, access
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP,
+        CURRENT_TIMESTAMP, ?, 0, ?, ?, ?, ?)`,
+      [
+        body["name"],
+        body["artist"],
+        body["slug"],
+        JSON.stringify(body["lines"]),
+        body["link"],
+        body["capo"] ? parseInt(body["capo"], 10) : 0,
+        body["key"] ?? "",
+        body["tuning"] !== "" ? body["tuning"] : "Standard",
+        body["duration"] ? parseInt(body["duration"], 10) : 0,
+        body["difficulty"] ? parseInt(body["difficulty"], 10) : 0,
+        1,
+        body["tabs"] == null ? null : JSON.stringify(body["tabs"]),
+        body["instrument"] !== "" ? body["instrument"] : "guitar",
+        body["status"] !== "" ? body["status"] : "draft",
+        body["access"] !== "" ? body["access"] : "public",
+      ]
+    );
 
     res.send(result);
   } catch (error) {

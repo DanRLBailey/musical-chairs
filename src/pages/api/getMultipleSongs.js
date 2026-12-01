@@ -1,18 +1,23 @@
-import executeQuery from "@/lib/db";
+import { parseRequestBody, queryAll } from "@/lib/db.mjs";
 
 export default async (req, res) => {
-  const body = JSON.parse(req.body);
+  const body = parseRequestBody(req.body);
   const userId = body["userId"];
   const slugs = body["slugs"];
 
   try {
-    const query = `SELECT * FROM songs2 WHERE user_id = ${userId} AND slug IN (${slugs.join(
-      ", "
-    )})`;
+    if (!Array.isArray(slugs)) {
+      throw new Error("slugs must be an array.");
+    }
+    if (slugs.length === 0) {
+      return res.send([]);
+    }
 
-    const result = await executeQuery({
-      query: query,
-    });
+    const placeholders = slugs.map(() => "?").join(", ");
+    const result = queryAll(
+      `SELECT * FROM songs2 WHERE user_id = ? AND slug IN (${placeholders})`,
+      [userId, ...slugs]
+    );
 
     res.send(result);
   } catch (error) {

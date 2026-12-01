@@ -1,39 +1,23 @@
-import executeQuery from "@/lib/db";
+import { parseRequestBody, queryGet, queryRun } from "@/lib/db.mjs";
 
 export default async (req, res) => {
   const bcrypt = require("bcrypt");
-  const saltRounds = 10;
-
-  const body = JSON.parse(req.body);
+  const body = parseRequestBody(req.body);
   const email = body["email"];
   const password = body["password"];
 
-  const hashedPass = await bcrypt.hash(password, saltRounds);
-
   try {
-    const users = await executeQuery({
-      query: `SELECT * FROM users2
-      WHERE email = "${email}"`,
-    });
+    const user = queryGet("SELECT * FROM users2 WHERE email = ?", [email]);
+    if (!user || !(await bcrypt.compare(password, user.password))) {
+      return res.status(401).send({ message: "Invalid email or password" });
+    }
 
-    await bcrypt.compare(
-      password,
-      users[0]["password"],
-      async function (err, result) {
-        if (result) {
-          const user = users[0];
-          const result = await executeQuery({
-            query: `UPDATE users2
-            SET last_login = NOW()
-            WHERE id = ${user.id} AND email = "${user.email}"`,
-          });
-
-          console.log(result);
-
-          res.send({ res: result, user: user });
-        }
-      }
+    const result = queryRun(
+      "UPDATE users2 SET last_login = CURRENT_TIMESTAMP WHERE id = ? AND email = ?",
+      [user.id, user.email]
     );
+
+    res.send({ res: result, user });
   } catch (error) {
     res.status(400).send(error);
   }

@@ -60,7 +60,7 @@ export default () => {
     const params: string[] = [];
 
     searchParams.forEach((val) => {
-      params.push(`'${val}'`);
+      params.push(val);
     });
 
     if (params.length <= 0) return;

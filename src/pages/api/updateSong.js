@@ -1,46 +1,43 @@
-import executeQuery from "@/lib/db";
+import { parseRequestBody, queryRun } from "@/lib/db.mjs";
 
 export default async (req, res) => {
-  const body = JSON.parse(req.body);
-
-  const userId = 1;
-  const name = body["name"];
-  const artist = body["artist"];
-  const slug = body["slug"];
-  const lines = body["lines"];
-  const link = body["link"];
-  const capo = body["capo"];
-  const key = body["key"];
-  const tuning = body["tuning"];
-  const duration = body["duration"];
-  const difficulty = body["difficulty"];
-  const tabs = body["tabs"];
-  const instrument = body["instrument"];
-  const status = body["status"];
-  const access = body["access"];
-
-  const query = `UPDATE songs2 SET
-  name = '${name.replaceAll("'", "\\'")}',
-  artist = '${artist.replaceAll("'", "\\'")}',
-  \`lines\` = '${JSON.stringify(lines).replaceAll("'", "\\'")}',
-  link = '${link}',
-  capo = ${capo ? parseInt(capo) : 0},
-  \`key\` = '${key}',
-  tuning = '${tuning}',
-  duration = ${duration ? parseInt(duration) : 0},
-  difficulty = ${difficulty ? parseInt(difficulty) : 0},
-  last_updated = NOW(),
-  tabs = '${JSON.stringify(tabs)}',
-  instrument = '${instrument}',
-  status = '${status}',
-  access = '${access}'
-  WHERE slug = '${slug}'
-  `;
+  const body = parseRequestBody(req.body);
 
   try {
-    const result = await executeQuery({
-      query: query,
-    });
+    const result = queryRun(
+      `UPDATE songs2 SET
+        name = ?,
+        artist = ?,
+        "lines" = ?,
+        link = ?,
+        capo = ?,
+        "key" = ?,
+        tuning = ?,
+        duration = ?,
+        difficulty = ?,
+        last_updated = CURRENT_TIMESTAMP,
+        tabs = ?,
+        instrument = ?,
+        status = ?,
+        access = ?
+      WHERE slug = ?`,
+      [
+        body["name"],
+        body["artist"],
+        JSON.stringify(body["lines"]),
+        body["link"],
+        body["capo"] ? parseInt(body["capo"], 10) : 0,
+        body["key"] ?? "",
+        body["tuning"],
+        body["duration"] ? parseInt(body["duration"], 10) : 0,
+        body["difficulty"] ? parseInt(body["difficulty"], 10) : 0,
+        body["tabs"] == null ? null : JSON.stringify(body["tabs"]),
+        body["instrument"],
+        body["status"],
+        body["access"],
+        body["slug"],
+      ]
+    );
 
     res.send(result);
   } catch (error) {
